@@ -11,6 +11,7 @@ if (PROJECT_IS_TOP_LEVEL OR NOT LANGULUS)
    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
    set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/lib)
    include(LangulusUtilities.cmake)
+   fetch_langulus_module(CT     GIT_TAG wip)
    fetch_langulus_module(Logger GIT_TAG wip)
 endif()
 
@@ -34,15 +35,13 @@ add_langulus_library(LangulusSIMD
 #endif()
 
 target_include_directories(LangulusSIMD
-   PUBLIC   $<TARGET_PROPERTY:LangulusLogger,INTERFACE_INCLUDE_DIRECTORIES>
-            ${SIMDe_SOURCE_DIR}
+   PUBLIC   ${SIMDe_SOURCE_DIR}
             include
 )
 
 target_link_libraries(LangulusSIMD
-   PUBLIC   LangulusCore
-            LangulusCT
-            $<TARGET_PROPERTY:LangulusLogger,INTERFACE_LINK_LIBRARIES>
+   PUBLIC   LangulusCT
+            LangulusLogger
 )
 
 target_compile_definitions(LangulusSIMD
