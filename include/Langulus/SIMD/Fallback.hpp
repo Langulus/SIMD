@@ -74,14 +74,18 @@ namespace Langulus::SIMD::Inner
          using LOSSLESS = Tif<CT::Array<OUT>, TypeOf<OUT>, OUT>;
          constexpr size_t S = ExtentOf<OUT>;
          using OUT_NONBOUND = Tif<CT::BoundedArray<OUT>, ::std::array<LOSSLESS, S>, OUT>;
+         // LOCAL (not upstream): comparisons ask for a bool output, and casting
+         // the operands to bool made every pair of non-zero values compare
+         // equal (90 == 110). Compare in the lossless type of the inputs.
+         using ARG = Tif<CT::Bool<LOSSLESS>, TypeOf<SIMD::LosslessArray<LHS, RHS>>, LOSSLESS>;
 
          if constexpr (CT::Vector<LHS, RHS>) {
             // Vector OP Vector                                         
             OUT_NONBOUND output;
             for (size_t i = 0; i < S; ++i) {
                output[i] = static_cast<LOSSLESS>(op(
-                  static_cast<LOSSLESS>(lhs[i]),
-                  static_cast<LOSSLESS>(rhs[i])
+                  static_cast<ARG>(lhs[i]),
+                  static_cast<ARG>(rhs[i])
                ));
             }
 
@@ -90,10 +94,10 @@ namespace Langulus::SIMD::Inner
          else if constexpr (CT::Vector<LHS>) {
             // Vector OP Scalar                                         
             OUT_NONBOUND output;
-            const auto same_rhs = static_cast<LOSSLESS>(GetFirst(rhs));
+            const auto same_rhs = static_cast<ARG>(GetFirst(rhs));
             for (size_t i = 0; i < S; ++i) {
                output[i] = static_cast<LOSSLESS>(op(
-                  static_cast<LOSSLESS>(lhs[i]),
+                  static_cast<ARG>(lhs[i]),
                   same_rhs
                ));
             }
@@ -103,11 +107,11 @@ namespace Langulus::SIMD::Inner
          else if constexpr (CT::Vector<RHS>) {
             // Scalar OP Vector                                         
             OUT_NONBOUND output;
-            const auto same_lhs = static_cast<LOSSLESS>(GetFirst(lhs));
+            const auto same_lhs = static_cast<ARG>(GetFirst(lhs));
             for (size_t i = 0; i < S; ++i) {
                output[i] = static_cast<LOSSLESS>(op(
                   same_lhs,
-                  static_cast<LOSSLESS>(rhs[i])
+                  static_cast<ARG>(rhs[i])
                ));
             }
 
@@ -117,8 +121,8 @@ namespace Langulus::SIMD::Inner
             // Scalar OP Scalar                                         
             // Casts are no-op if types are the same                    
             return static_cast<LOSSLESS>(op(
-               static_cast<LOSSLESS>(GetFirst(lhs)),
-               static_cast<LOSSLESS>(GetFirst(rhs))
+               static_cast<ARG>(GetFirst(lhs)),
+               static_cast<ARG>(GetFirst(rhs))
             ));
          }
       //}
