@@ -22,6 +22,7 @@
 #include "binary/Add.hpp"
 #include "binary/Divide.hpp"
 #include "binary/Equals.hpp"
+#include "binary/NotEquals.hpp"
 #include "binary/EqualsOrGreater.hpp"
 #include "binary/EqualsOrLesser.hpp"
 #include "binary/Greater.hpp"
