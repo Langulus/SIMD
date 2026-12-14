@@ -70,8 +70,8 @@ namespace Langulus::SIMD::Inner
          else if constexpr (CT::Integer16<T>)   return simde_mm256_cmpneq_epi16(lhs, rhs);
          else if constexpr (CT::Integer32<T>)   return simde_mm256_cmpneq_epi32_custom(lhs, rhs);
          else if constexpr (CT::Integer64<T>)   return simde_mm256_cmpneq_epi64_custom(lhs, rhs);
-         else if constexpr (CT::Real32<T>)      return simde_mm256_cmp_ps     (lhs, rhs, SIMDE_CMP_NEQ_OQ);
-         else if constexpr (CT::Real64<T>)      return simde_mm256_cmp_pd     (lhs, rhs, SIMDE_CMP_NEQ_OQ);
+         else if constexpr (CT::Real32<T>)      return simde_mm256_cmp_ps     (lhs, rhs, SIMDE_CMP_NEQ_UQ);
+         else if constexpr (CT::Real64<T>)      return simde_mm256_cmp_pd     (lhs, rhs, SIMDE_CMP_NEQ_UQ);
          else static_assert(false, "Unsupported type");
       }
       else
@@ -82,8 +82,8 @@ namespace Langulus::SIMD::Inner
          else if constexpr (CT::Integer16<T>)   return simde_mm512_cmpneq_epi16(lhs, rhs);
          else if constexpr (CT::Integer32<T>)   return simde_mm512_cmpneq_epi32(lhs, rhs);
          else if constexpr (CT::Integer64<T>)   return simde_mm512_cmpneq_epi64(lhs, rhs);
-         else if constexpr (CT::Real32<T>)      return simde_mm512_cmp_ps_mask(lhs, rhs, SIMDE_CMP_NEQ_OQ);
-         else if constexpr (CT::Real64<T>)      return simde_mm512_cmp_pd_mask(lhs, rhs, SIMDE_CMP_NEQ_OQ);
+         else if constexpr (CT::Real32<T>)      return simde_mm512_cmp_ps_mask(lhs, rhs, SIMDE_CMP_NEQ_UQ);
+         else if constexpr (CT::Real64<T>)      return simde_mm512_cmp_pd_mask(lhs, rhs, SIMDE_CMP_NEQ_UQ);
          else static_assert(false, "Unsupported type");
       }
       else
