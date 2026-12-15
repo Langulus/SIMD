@@ -24,28 +24,11 @@ fetch_external_module(
 )
 
 # Build and install SIMD library                                            
-add_langulus_library(LangulusSIMD 
-   SOURCES  $<TARGET_OBJECTS:LangulusLogger>
-)
-
-#if(MSVC)
-   # Some SVML functions seem to be broken on x86 MSVC builds				
-   # See https://github.com/simd-everywhere/simde/issues/1111				
-#   target_compile_options(LangulusSIMD INTERFACE -DSIMDE_X86_SVML_NO_NATIVE)
-#endif()
-
-target_include_directories(LangulusSIMD
-   PUBLIC   ${SIMDe_SOURCE_DIR}
-            include
-)
-
-target_link_libraries(LangulusSIMD
-   PUBLIC   LangulusCT
-            LangulusLogger
-)
-
-target_compile_definitions(LangulusSIMD
-   PRIVATE  LANGULUS_EXPORT_ALL
+add_langulus_component(LangulusSIMD
+   EMPTY
+   INCLUDE_DIRECTORIES ${SIMDe_SOURCE_DIR} include
+   COMPONENTS LangulusLogger
+   INTERFACES LangulusCT
 )
 
 if(LANGULUS_OPTION_TESTING)
