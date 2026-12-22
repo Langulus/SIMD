@@ -10,6 +10,7 @@
 #include "Bitmask.hpp"
 #include <Langulus/CT/Saturated.hpp>
 #include <Langulus/CT/Vector.hpp>
+#include <cstring>
 
 
 namespace Langulus::SIMD::Inner
