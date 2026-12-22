@@ -16,11 +16,17 @@
 #include <array>
 #include <type_traits>
 
-#ifdef __is_identifier
+/*#ifdef __is_identifier
   #if !__is_identifier(_Float16)
     #define SIMDE_FLOAT16_API 1     // SIMDE_FLOAT16_API_PORTABLE == 1  
   #endif
+#endif*/
+
+#if LANGULUS_ALIGNMENT <= 8
+   #define SIMDE_NO_NATIVE
 #endif
+
+#include <simde/simde-common.h>
 
 #if LANGULUS_ALIGNMENT >= 64
    #include <simde/x86/avx512.h>
