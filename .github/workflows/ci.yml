@@ -1,7 +1,10 @@
 name: Langulus::SIMD CI
 on: push
+permissions:
+  contents: read
+
 concurrency:
-  group: ${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -9,169 +12,229 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest]
+        os: [ubuntu-26.04, ubuntu-26.04-arm, windows-2025, windows-11-vs2026-arm]
         build: [Release]
-        arch: [x86, x64]
-        cxx: [g++-14, clang++-19, ClangCl, v143]
+        # Use ClangCL on Windows for C++23 support.
+        cxx: [g++-15, clang++-21, clangcl, emcc]
+        arch: [x86, x64, ARM64] # Hosted Arm runners are 64-bit.
+        managed: ['ON', 'OFF']
         feature: [
-          [NoSIMD, 16, ' ',         '/arch:IA32'],
-          [SSE2,   16, '-msse2',    '/arch:SSE2'],
-          [SSE3,   16, '-msse3',    '<not available on msvc>'],
-          [SSSE3,  16, '-mssse3',   '<not available on msvc>'],
-          [SSE4.1, 16, '-msse4.1',  '<not available on msvc>'],
-          [SSE4.2, 16, '-msse4.2',  '<not available on msvc>'],
-          [AVX,    32, '-mavx',     '/arch:AVX'],
-          [AVX2,   32, '-mavx2',    '/arch:AVX2'],
-          [AVX512, 64, '-mavx512f', '/arch:AVX512']
+          # Alignment 8 disables Langulus SIMD; configure also disables auto-vectorization.
+          [NoSIMD, 8,  ''],
+          [SSE2,   16, '-msse2'],
+          [SSE3,   16, '-msse3'],
+          [SSSE3,  16, '-mssse3'],
+          [SSE4.1, 16, '-msse4.1'],
+          [SSE4.2, 16, '-msse4.2'],
+          [AVX,    32, '-mavx'],
+          [AVX2,   32, '-mavx2'],
+          [AVX512, 64, '-mavx512f'],
+          [NEON64, 16, '-march=armv8-a+simd'],
+          [SVE,    32, '-march=armv8.2-a+sve'],
+          [SVE2,   64, '-march=armv9-a']
         ]
 
         exclude:
-          - os: ubuntu-24.04
-            cxx: v143
-          - os: ubuntu-24.04
-            cxx: ClangCl
-          - os: windows-latest
-            cxx: g++-14
-          - os: windows-latest
-            cxx: clang++-19
-
-          - arch: x64
-            cxx: ClangCl
-            feature: [SSE2, 16, '-msse2', '/arch:SSE2']
-          - arch: x64
-            cxx: ClangCl
-            feature: [SSE3, 16, '-msse3', '<not available on msvc>']
-          - arch: x64
-            cxx: ClangCl
-            feature: [SSSE3, 16, '-mssse3', '<not available on msvc>']
-          - arch: x64
-            cxx: ClangCl
-            feature: [SSE4.1, 16, '-msse4.1', '<not available on msvc>']
-          - arch: x64
-            cxx: ClangCl
-            feature: [SSE4.2, 16, '-msse4.2', '<not available on msvc>']
+          # Use the x86 slot for wasm32 on the x64 hosts; it does not use native x86 flags.
+          - cxx: emcc
+            arch: x64
+          - cxx: emcc
+            arch: ARM64
 
           - arch: x86
-            cxx: ClangCl
-            feature: [SSE3, 16, '-msse3', '<not available on msvc>']
+            feature: [AVX,    32, '-mavx']
           - arch: x86
-            cxx: ClangCl
-            feature: [SSSE3, 16, '-mssse3', '<not available on msvc>']
+            feature: [AVX2,   32, '-mavx2']
           - arch: x86
-            cxx: ClangCl
-            feature: [SSE4.1, 16, '-msse4.1', '<not available on msvc>']
+            feature: [AVX512, 64, '-mavx512f']
           - arch: x86
-            cxx: ClangCl
-            feature: [SSE4.2, 16, '-msse4.2', '<not available on msvc>']
+            feature: [NEON64, 16, '-march=armv8-a+simd']
+          - arch: x86
+            feature: [SVE,    32, '-march=armv8.2-a+sve']
+          - arch: x86
+            feature: [SVE2,   64, '-march=armv9-a']
 
           - arch: x64
-            cxx: v143
-            feature: [SSE2, 16, '-msse2', '/arch:SSE2']
+            feature: [NEON64, 16, '-march=armv8-a+simd']
           - arch: x64
-            cxx: v143
-            feature: [SSE3, 16, '-msse3', '<not available on msvc>']
+            feature: [SVE,    32, '-march=armv8.2-a+sve']
           - arch: x64
-            cxx: v143
-            feature: [SSSE3, 16, '-mssse3', '<not available on msvc>']
-          - arch: x64
-            cxx: v143
-            feature: [SSE4.1, 16, '-msse4.1', '<not available on msvc>']
-          - arch: x64
-            cxx: v143
-            feature: [SSE4.2, 16, '-msse4.2', '<not available on msvc>']
+            feature: [SVE2,   64, '-march=armv9-a']
 
-          - arch: x86
-            cxx: v143
-            # I can't even begin to describe how much grief has this particular configuration given me!
-            # 32bit v143 compiler SSE2 support is very neglected and produces a lot of constexpr related ICE
-            # I've been suffering for years before I finally gave up and excluded it. Sorry.
-            # see https://github.com/Langulus/SIMD/issues/22 for more info and updates on the situation
-            feature: [SSE2, 16, '-msse2', '/arch:SSE2']
-          - arch: x86
-            cxx: v143
-            feature: [SSE3, 16, '-msse3', '<not available on msvc>']
-          - arch: x86
-            cxx: v143
-            feature: [SSSE3, 16, '-mssse3', '<not available on msvc>']
-          - arch: x86
-            cxx: v143
-            feature: [SSE4.1, 16, '-msse4.1', '<not available on msvc>']
-          - arch: x86
-            cxx: v143
-            feature: [SSE4.2, 16, '-msse4.2', '<not available on msvc>']
+          - arch: ARM64
+            feature: [SSE2,   16, '-msse2']
+          - arch: ARM64
+            feature: [SSE3,   16, '-msse3']
+          - arch: ARM64
+            feature: [SSSE3,  16, '-mssse3']
+          - arch: ARM64
+            feature: [SSE4.1, 16, '-msse4.1']
+          - arch: ARM64
+            feature: [SSE4.2, 16, '-msse4.2']
+          - arch: ARM64
+            feature: [AVX,    32, '-mavx']
+          - arch: ARM64
+            feature: [AVX2,   32, '-mavx2']
+          - arch: ARM64
+            feature: [AVX512, 64, '-mavx512f']
+          - os: ubuntu-26.04
+            cxx: clangcl
+          - os: ubuntu-26.04
+            arch: ARM64
 
-          # Seems the cloud at github doesn't have the avx512 extensions
-          - feature: [AVX512, 64, '-mavx512f', '/arch:AVX512']
+          - os: ubuntu-26.04-arm
+            cxx: clangcl
+          - os: ubuntu-26.04-arm
+            arch: x86
+          - os: ubuntu-26.04-arm
+            arch: x64
+
+          - os: windows-2025
+            cxx: g++-15
+          - os: windows-2025
+            arch: ARM64
+          - os: windows-2025
+            cxx: clang++-21
+
+          - os: windows-11-vs2026-arm
+            cxx: g++-15
+          - os: windows-11-vs2026-arm
+            arch: x86
+          - os: windows-11-vs2026-arm
+            arch: x64
+          - os: windows-11-vs2026-arm
+            cxx: clang++-21
 
         include:
-          - cxx: g++-14
-            c: gcc-14
-          - cxx: clang++-19
-            c: clang-19
-          - os: ubuntu-24.04
-            arch: x86
-            cmake_args: "-DCMAKE_CXX_FLAGS=-m32"
-          - os: ubuntu-24.04
-            arch: x64
-            cmake_args: "-DCMAKE_CXX_FLAGS=-m64"
-          - os: windows-latest
-            arch: x86
-            cmake_args: "-G \"Visual Studio 17 2022\" -A Win32"
-          - os: windows-latest
-            arch: x64
-            cmake_args: "-G \"Visual Studio 17 2022\" -A x64"
+          - cxx: g++-15
+            c: gcc-15
+          - cxx: clang++-21
+            c: clang-21
 
-    name: "${{matrix.os}}-${{matrix.cxx}}-${{matrix.build}}-${{matrix.arch}}-${{matrix.feature[0]}}"
-    runs-on: ${{matrix.os}}
+          - managed: 'OFF'
+            suffix: ''
+          - managed: 'ON'
+            suffix: '-managed'
+
+    name: ${{ format('{0}-{1}-{2}-{3}-{4}{5}', matrix.os, matrix.cxx, matrix.build, matrix.cxx == 'emcc' && 'wasm32' || matrix.arch, matrix.feature[0], matrix.suffix) }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      JOB_ID: ${{ format('{0}-{1}-{2}-{3}-{4}{5}', matrix.os, matrix.cxx, matrix.build, matrix.cxx == 'emcc' && 'wasm32' || matrix.arch, matrix.feature[0], matrix.suffix) }}
+      BUILD_TYPE: ${{ matrix.build }}
+      SIMD_FEATURE: ${{ matrix.feature[0] }}
     steps:
-      - name: Clone
-        uses: actions/checkout@v4
+      - name: Check out source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
-      - if: matrix.os == 'ubuntu-24.04' && matrix.arch == 'x86'
-        name: Prepare Linux for cross-compilation
+      - if: startsWith(matrix.os, 'ubuntu') && matrix.arch == 'x86' && matrix.cxx != 'emcc'
+        name: Install Linux multilib support
+        shell: bash
         run: |
-          sudo apt update
-          sudo apt install g++-14-multilib
+          sudo apt-get update
+          sudo apt-get install -y g++-15-multilib
 
-      - if: matrix.cxx == 'g++-14'
-        name: Installing G++ 14
+      - if: matrix.cxx == 'emcc'
+        name: Install Emscripten SDK
         run: |
-          sudo apt update
-          sudo apt install gcc-14 g++-14
+          $PSNativeCommandUseErrorActionPreference = $true
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git
+          python ./emsdk/emsdk.py install latest
+          python ./emsdk/emsdk.py activate latest
+          "EM_CONFIG=$(Join-Path $PWD 'emsdk/.emscripten')" >> $env:GITHUB_ENV
 
-      - if: matrix.cxx == 'clang++-19'
-        name: Installing Clang 19
+      - name: Configure
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          C_COMPILER: ${{ matrix.c }}
+          CXX_COMPILER: ${{ matrix.cxx }}
+          SIMD_FLAGS: ${{ matrix.feature[2] }}
+          ALIGNMENT: ${{ matrix.feature[1] }}
+          MANAGED_MEMORY: ${{ matrix.managed }}
         run: |
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo apt-add-repository "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-19 main"
-          sudo apt update
-          sudo apt install gcc-14 g++-14 # clang-19 needs stdc++14.2 see https://github.com/llvm/llvm-project/issues/102336
-          sudo apt install clang-19
+          $configure = @(
+            '-S', '.', '-B', 'build'
+            "-DCMAKE_BUILD_TYPE=$env:BUILD_TYPE"
+            "-DLANGULUS_ALIGNMENT=$env:ALIGNMENT"
+            "-DLANGULUS_OPTION_MANAGED_MEMORY=$env:MANAGED_MEMORY"
+            '-DLANGULUS_OPTION_MEMORY_STATISTICS=OFF'
+            "-DLANGULUS_BUILD_ID=$env:JOB_ID-$env:GITHUB_REF_NAME-$env:GITHUB_SHA"
+            '-DLANGULUS_OPTION_TESTING=ON'
+          )
+          $flags = $env:SIMD_FLAGS
+          if ($env:SIMD_FEATURE -eq 'NoSIMD') {
+            $flags = switch ($env:CXX_COMPILER) {
+              'g++-15' { '-fno-tree-vectorize' }
+              'clangcl' { '/clang:-fno-vectorize /clang:-fno-slp-vectorize' }
+              default { '-fno-vectorize -fno-slp-vectorize' }
+            }
+          }
 
-      - if: matrix.os == 'ubuntu-24.04'
-        name: Configure (Linux)
-        run: >
-          mkdir build && cd build && cmake ..
-          -DCMAKE_C_COMPILER=${{matrix.c}}
-          -DCMAKE_CXX_COMPILER=${{matrix.cxx}}
-          ${{matrix.cmake_args}}
-          -DCMAKE_BUILD_TYPE=${{matrix.build}}
-          -DCMAKE_CXX_FLAGS="${{matrix.feature[2]}}"
-          -DLANGULUS_ALIGNMENT=${{matrix.feature[1]}}
-          -DLANGULUS_OPTION_TESTING=ON
-
-      - if: matrix.os == 'windows-latest'
-        name: Configure (Windows)
-        run: >
-          mkdir build && cd build && cmake ..
-          ${{matrix.cmake_args}} -T "${{matrix.cxx}}"
-          -DCMAKE_BUILD_TYPE=${{matrix.build}}
-          -DCMAKE_CXX_FLAGS="${{matrix.feature[3]}} /EHsc"
-          -DLANGULUS_ALIGNMENT=${{matrix.feature[1]}}
-          -DLANGULUS_OPTION_TESTING=ON
+          if ($env:CXX_COMPILER -eq 'emcc') {
+            if ($env:SIMD_FEATURE -ne 'NoSIMD') {
+              $flags = "-msimd128 $flags"
+            }
+            python ./emsdk/upstream/emscripten/emcmake.py cmake @configure -G Ninja "-DCMAKE_CXX_FLAGS=$flags"
+          } elseif ($IsWindows) {
+            $platform = @{ x86 = 'Win32'; x64 = 'x64'; ARM64 = 'ARM64' }[$env:TARGET_ARCH]
+            cmake @configure -G 'Visual Studio 18 2026' -A $platform -T $env:CXX_COMPILER "-DCMAKE_CXX_FLAGS=$flags"
+          } else {
+            $archFlags = @{ x86 = '-m32'; x64 = '-m64'; ARM64 = '' }[$env:TARGET_ARCH]
+            $flags = "$archFlags $flags".Trim()
+            cmake @configure "-DCMAKE_C_COMPILER=$env:C_COMPILER" "-DCMAKE_CXX_COMPILER=$env:CXX_COMPILER" `
+              "-DCMAKE_C_FLAGS=$archFlags" "-DCMAKE_CXX_FLAGS=$flags"
+          }
 
       - name: Build
-        run: cmake --build build -j4 --config ${{matrix.build}}
+        run: cmake --build build --config $env:BUILD_TYPE
 
       - name: Test
-        run: cd build && ctest -V -C ${{matrix.build}}
+        timeout-minutes: 10
+        env:
+          COMPILER: ${{ matrix.cxx }}
+        run: |
+          if ($env:COMPILER -ne 'emcc') {
+            # Linux CPU flag and Windows IsProcessorFeaturePresent value.
+            $feature = @{
+              AVX    = @('avx', 39)
+              AVX2   = @('avx2', 40)
+              AVX512 = @('avx512f', 41)
+              SVE    = @('sve', 46)
+              SVE2   = @('sve2', 47)
+            }[$env:SIMD_FEATURE]
+            if ($feature) {
+              if ($IsWindows) {
+                Add-Type @'
+          using System.Runtime.InteropServices;
+          public static class ProcessorFeatures {
+              [DllImport("kernel32.dll")]
+              [return: MarshalAs(UnmanagedType.Bool)]
+              public static extern bool IsProcessorFeaturePresent(uint feature);
+          }
+          '@
+                $supported = [ProcessorFeatures]::IsProcessorFeaturePresent($feature[1])
+              } else {
+                $supported = Select-String -Path /proc/cpuinfo -Pattern "^(flags|Features)\s*:.*\b$($feature[0])\b" -Quiet
+              }
+              if (-not $supported) {
+                Write-Output "::notice::${env:SIMD_FEATURE} is not available on this runner. Build verified; runtime tests skipped."
+                exit 0
+              }
+            }
+          }
+          ctest --test-dir build -C $env:BUILD_TYPE --output-on-failure --no-tests=error
+
+      - name: Upload test logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: artifacts-langulus-simd-${{ env.JOB_ID }}-${{ github.sha }}
+          path: |
+            build/bin/**/*.txt
+            build/bin/**/*.htm
+            build/Testing/Temporary/LastTest.log
+          retention-days: 7
