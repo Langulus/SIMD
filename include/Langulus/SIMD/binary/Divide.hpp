@@ -19,13 +19,13 @@ namespace Langulus::SIMD::Inner
 
    /// Divide two registers                                                   
    ///   @attention will throw if any element on right side is zero           
-   ///   @param lhs - left register                                           
-   ///   @param rhs - right register                                          
-   ///   @return the resulting register                                       
    template<CT::SIMD R> LANGULUS(INLINED)
    R DivideSIMD(R lhs, R rhs) {
-      using T = TypeOf<R>;
       (void)lhs; (void)rhs;
+
+   #if LANGULUS_SIMD_ENABLED()
+      using T = TypeOf<R>;
+   #endif
 
    #if LANGULUS_SIMD(128BIT)
       if constexpr (CT::SIMD128<R>) {
@@ -129,8 +129,8 @@ namespace Langulus::SIMD::Inner
    
    /// Get divided values as constexpr, if possible                           
    ///   @attention will throw on division by zero                            
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector to operate on                           
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector to operate on                             
    ///   @return the divided scalar/vector                                    
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto DivideConstexpr(auto const& lhs, auto const& rhs) {
@@ -145,8 +145,8 @@ namespace Langulus::SIMD::Inner
 
    /// Get divided values as a register, if possible                          
    ///   @attention will throw on division by zero                            
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector/register to operate on                  
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector/register to operate on                    
    ///   @return the divided scalar/vector/register                           
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    auto Divide(auto const& lhs, auto const& rhs) {
@@ -168,12 +168,11 @@ namespace Langulus::SIMD::Inner
 namespace Langulus::SIMD
 {
    /// Divide numbers, and force output to desired place                      
-   ///   @tparam LHS - left array, scalar, or register (deducible)            
-   ///   @tparam RHS - right array, scalar, or register (deducible)           
-   ///   @tparam OUT - the desired element type (deducible)                   
    ///   @attention will generate additional store (and convert) instructions 
    ///      in order to fit the result in 'out'. Use Inner::Divide if you     
    ///      don't want this.                                                  
+   ///   @param lhs, rhs scalar/vector to operate on                          
+   ///   @return the divided scalar/vector/register                           
    template<class LHS, class RHS, CT::NoIntent OUT> LANGULUS(INLINED)
    constexpr void Divide(LHS const& lhs, RHS const& rhs, OUT& out) {
       if constexpr (CT::SIMD<OUT>)
@@ -191,12 +190,11 @@ namespace Langulus::SIMD
    }
 
    /// Divide numbers                                                         
-   ///   @tparam LHS - left array, scalar, or register (deducible)            
-   ///   @tparam RHS - right array, scalar, or register (deducible)           
-   ///   @tparam OUT - the desired output type (lossless array by default)    
    ///   @attention will generate additional store (and convert) instructions 
    ///      in order to fit the result in an instance of 'OUT'. Use           
    ///      Inner::Divide if you don't want this.                             
+   ///   @param lhs, rhs scalar/vector to operate on                          
+   ///   @return the divided scalar/vector/register                           
    template<class LHS, class RHS, CT::NoIntent OUT = LosslessArray<LHS, RHS>>
    LANGULUS(INLINED)
    constexpr auto Divide(LHS const& lhs, RHS const& rhs) {

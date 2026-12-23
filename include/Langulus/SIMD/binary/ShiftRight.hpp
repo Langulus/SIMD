@@ -23,14 +23,15 @@ namespace Langulus::SIMD::Inner
    ///      this behavior consistent across C++ and SIMD, so the fallback     
    ///      routine has additional overhead for checking the rhs range and    
    ///      zeroing.                                                          
-   ///   @param lhs - left register                                           
-   ///   @param rhs - right register                                          
-   ///   @return the resulting register                                       
    template<CT::SIMD R> LANGULUS(INLINED)
    auto ShiftRightSIMD(R lhs, R rhs) noexcept {
-      using T = TypeOf<R>;
-      static_assert(CT::Integer<T>, "Can only shift integers");
       (void)lhs; (void)rhs;
+
+   #if LANGULUS_SIMD_ENABLED()
+      using T = TypeOf<R>;
+   #endif
+
+      static_assert(CT::Integer<T>, "Can only shift integers");
 
    #if LANGULUS_SIMD(128BIT)
       if constexpr (CT::SIMD128<R>) {
@@ -119,8 +120,8 @@ namespace Langulus::SIMD::Inner
    ///      this behavior consistent across C++ and SIMD, so the fallback     
    ///      routine has additional overhead for checking the rhs range and    
    ///      zeroing.                                                          
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector to operate on                           
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector to operate on                             
    ///   @return the shifted scalar/vector                                    
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto ShiftRightConstexpr(auto const& lhs, auto const& rhs) noexcept {
@@ -143,8 +144,8 @@ namespace Langulus::SIMD::Inner
    ///      this behavior consistent across C++ and SIMD, so the fallback     
    ///      routine has additional overhead for checking the rhs range and    
    ///      zeroing.                                                          
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector/register to operate on                  
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector/register to operate on                    
    ///   @return the shifted scalar/vector/register                           
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    auto ShiftRight(auto const& lhs, auto const& rhs) noexcept {

@@ -16,13 +16,13 @@ namespace Langulus::SIMD::Inner
    constexpr No PowerSIMD(CT::NotSIMD auto, CT::NotSIMD auto) noexcept { return {}; }
 
    /// Raise by power using registers                                         
-   ///   @param lhs - left register                                           
-   ///   @param rhs - right register                                          
-   ///   @return the resulting register                                       
    template<CT::SIMD R> LANGULUS(INLINED)
    auto PowerSIMD(R lhs, R rhs) noexcept {
-      using T = TypeOf<R>;
       (void)lhs; (void)rhs;
+
+   #if LANGULUS_SIMD_ENABLED()
+      using T = TypeOf<R>;
+   #endif
 
    #if LANGULUS_SIMD(128BIT)
       if constexpr (CT::SIMD128<R>) {
@@ -104,8 +104,8 @@ namespace Langulus::SIMD::Inner
    }
    
    /// Raise values to a power as constexpr, if possible                      
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector to operate on                           
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector to operate on                             
    ///   @return the scalar/vector                                            
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto PowerConstexpr(auto const& lhs, auto const& rhs) noexcept {
@@ -144,8 +144,8 @@ namespace Langulus::SIMD::Inner
    }
 
    /// Raise values to a power as a register, if possible                     
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector/register to operate on                  
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector/register to operate on                    
    ///   @return the scalar/vector/register                                   
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    auto Power(auto const& lhs, auto const& rhs) noexcept {

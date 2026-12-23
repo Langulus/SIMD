@@ -18,8 +18,11 @@ namespace Langulus::SIMD::Inner
    /// Compare two registers using SIMD                                       
    template<CT::SIMD R> LANGULUS(INLINED)
    auto EqualsSIMD(R lhs, R rhs) noexcept {
-      using T = TypeOf<R>;
       (void)lhs; (void)rhs;
+
+   #if LANGULUS_SIMD_ENABLED()
+      using T = TypeOf<R>;
+   #endif
 
    #if LANGULUS_SIMD(128BIT)
       if constexpr (CT::SIMD128<R>) {

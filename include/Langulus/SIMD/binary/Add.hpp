@@ -19,8 +19,11 @@ namespace Langulus::SIMD::Inner
    ///   @tparam SATURATE whether to clamp to [min;max]                       
    template<bool SATURATE, CT::SIMD R> LANGULUS(INLINED)
    auto AddSIMD(R lhs, R rhs) noexcept {
-      using T = TypeOf<R>;
       (void)lhs; (void)rhs;
+      
+      #if LANGULUS_SIMD_ENABLED()
+         using T = TypeOf<R>;
+      #endif
 
       if constexpr (SATURATE) {
       #if LANGULUS_SIMD(128BIT)
@@ -247,7 +250,7 @@ namespace Langulus::SIMD::Inner
    /// Get sum of values as constexpr, if possible                            
    ///   @tparam SATURATE whether to clamp to max if overflow occurs          
    ///   @tparam FORCE_OUT the desired element type (lossless if void)        
-   ///   @param value scalar/vector to operate on                             
+   ///   @param lhs, rhs scalar/vector to operate on                          
    ///   @return the summed scalar/vector                                     
    template<bool SATURATE = false, class FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto AddConstexpr(auto const& lhs, auto const& rhs) noexcept {
@@ -261,7 +264,7 @@ namespace Langulus::SIMD::Inner
    /// Get summed values as a register, if possible                           
    ///   @tparam SATURATE whether to clamp to max if overflow occurs          
    ///   @tparam FORCE_OUT the desired element type (lossless if void)        
-   ///   @param value scalar/vector/register to operate on                    
+   ///   @param lhs, rhs scalar/vector/register to operate on                 
    ///   @return the summed scalar/vector/register                            
    template<bool SATURATE = false, class FORCE_OUT = void> LANGULUS(INLINED)
    auto Add(auto const& lhs, auto const& rhs) noexcept {

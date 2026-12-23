@@ -400,7 +400,10 @@ namespace Langulus::SIMD
       ///   @return either a SIMD type, or No if not supported for T          
       template<CT::NoIntent T>
       consteval auto LosslessRegister() {
-         using InnerT = Tif<CT::Array<T>, TypeOf<T>, T>;
+         #if LANGULUS_SIMD_ENABLED()
+            using InnerT = Tif<CT::Array<T>, TypeOf<T>, T>;
+         #endif
+         
          #if LANGULUS_SIMD(128BIT)
             if constexpr (sizeof(T) <= 16)
                return ::std::type_identity<V128<InnerT>> {};

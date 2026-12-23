@@ -17,8 +17,11 @@ namespace Langulus::SIMD
    ///   @return the filled register                                          
    template<int R, CT::Scalar S> LANGULUS(INLINED)
    auto Fill(S const& s) noexcept {
-      using T = ::std::conditional_t<CT::Typed<S>, TypeOf<S>, S>;
       (void)s;
+
+      #if LANGULUS_SIMD_ENABLED()
+         using T = ::std::conditional_t<CT::Typed<S>, TypeOf<S>, S>;
+      #endif
 
       #if LANGULUS_SIMD(128BIT)
          if constexpr (R <= 16) {

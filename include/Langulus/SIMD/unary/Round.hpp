@@ -30,7 +30,7 @@ namespace Langulus::SIMD::Inner
          //TODO should be fixed - test it and remove the workaround eventually
          return No {};
       #else*/
-         #if LANGULUS_SIMD(128BIT) or LANGULUS_SIMD(256BIT) or LANGULUS_SIMD(512BIT)
+         #if LANGULUS_SIMD_ENABLED()
             [[maybe_unused]]
             constexpr auto STYLE = SIMDE_MM_FROUND_TO_NEAREST_INT
                                  | SIMDE_MM_FROUND_NO_EXC;

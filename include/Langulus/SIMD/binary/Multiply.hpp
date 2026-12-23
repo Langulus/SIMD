@@ -17,13 +17,13 @@ namespace Langulus::SIMD::Inner
 
    /// Multiply two registers                                                 
    ///   @tparam SATURATE whether to clamp integer vectors on overflow        
-   ///   @param lhs left register                                             
-   ///   @param rhs right register                                            
-   ///   @return the resulting register                                       
    template<bool SATURATE, CT::SIMD R> LANGULUS(INLINED)
    auto MultiplySIMD(R lhs, R rhs) noexcept {
-      using T = TypeOf<R>;
       (void)lhs; (void)rhs;
+
+   #if LANGULUS_SIMD_ENABLED()
+      using T = TypeOf<R>;
+   #endif
 
    #if LANGULUS_SIMD(128BIT)
       if constexpr (CT::SIMD128<R>) {
@@ -239,7 +239,7 @@ namespace Langulus::SIMD::Inner
    }
    
    /// Fallback multiplication                                                
-   ///   @tparam SATURATE - whether to clamp to max if overflow occurs        
+   ///   @tparam SATURATE whether to clamp to max if overflow occurs          
    template<bool SATURATE, class E> LANGULUS(INLINED)
    constexpr E MultiplyFallback(const E& lhs, const E& rhs) noexcept {
       if constexpr (SATURATE) {
@@ -270,9 +270,9 @@ namespace Langulus::SIMD::Inner
    }
 
    /// Get product of values as constexpr, if possible                        
-   ///   @tparam SATURATE - whether to clamp to max if overflow occurs        
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector to operate on                           
+   ///   @tparam SATURATE whether to clamp to max if overflow occurs          
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param lhs, rhs scalar/vector to operate on                          
    ///   @return the product scalar/vector                                    
    template<bool SATURATE = false, CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto MultiplyConstexpr(auto const& lhs, auto const& rhs) noexcept {
@@ -284,10 +284,10 @@ namespace Langulus::SIMD::Inner
    }
 
    /// Get product values as a register, if possible                          
-   ///   @tparam SATURATE - whether to clamp to max if overflow occurs        
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector/register to operate on                  
-   ///   @return the product scalar/vector/register                           
+   ///   @tparam SATURATE whether to clamp to max if overflow occurs          
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param lhs, rhs scalar/vector to operate on                          
+   ///   @return the product scalar/vector                                    
    template<bool SATURATE = false, CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto Multiply(auto const& lhs, auto const& rhs) noexcept {
       return AttemptBinary<0, FORCE_OUT>(lhs, rhs,

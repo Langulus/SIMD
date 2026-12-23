@@ -18,9 +18,12 @@ namespace Langulus::SIMD::Inner
    /// Compare two registers for equals-or-greater                            
    template<CT::SIMD R> LANGULUS(INLINED)
    auto EqualsOrGreaterSIMD(R lhs, R rhs) noexcept {
-      using T = TypeOf<R>;
       (void)lhs; (void)rhs;
-      
+
+   #if LANGULUS_SIMD_ENABLED()
+      using T = TypeOf<R>;
+   #endif
+
    #if LANGULUS_SIMD(128BIT)
       if constexpr (CT::SIMD128<R>) {
          if constexpr (CT::Integer8<T>) {
@@ -110,7 +113,7 @@ namespace Langulus::SIMD::Inner
    
    /// Compare values as constexpr, if possible                               
    ///   @tparam FORCE_OUT the desired element type (lossless if void)        
-   ///   @patam value scalar/vector to operate on                             
+   ///   @param value scalar/vector to operate on                             
    ///   @return bool/bitmask                                                 
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto EqualsOrGreaterConstexpr(auto const& lhs, auto const& rhs) noexcept {
@@ -127,7 +130,7 @@ namespace Langulus::SIMD::Inner
 
    /// Compare values as a register, if possible                              
    ///   @tparam FORCE_OUT the desired element type (lossless if void)        
-   ///   @patam value scalar/vector/register to operate on                    
+   ///   @param value scalar/vector/register to operate on                    
    ///   @return bool/bitmask/register                                        
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    auto EqualsOrGreater(auto const& lhs, auto const& rhs) noexcept {

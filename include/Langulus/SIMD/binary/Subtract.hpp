@@ -16,15 +16,15 @@ namespace Langulus::SIMD::Inner
    constexpr No SubtractSIMD(CT::NotSIMD auto, CT::NotSIMD auto) noexcept { return {}; }
 
    /// Subtract two registers                                                 
-   ///   @tparam SATURATE - whether to clamp to [min;max]                     
-   ///   @param lhs - left register                                           
-   ///   @param rhs - right register                                          
-   ///   @return the resulting register                                       
+   ///   @tparam SATURATE whether to clamp to [min;max]                       
    template<bool SATURATE, CT::SIMD R> LANGULUS(INLINED)
    auto SubtractSIMD(R lhs, R rhs) noexcept {
-      using T = TypeOf<R>;
       (void)lhs; (void)rhs;
-      
+
+      #if LANGULUS_SIMD_ENABLED()
+      using T = TypeOf<R>;
+   #endif
+
       if constexpr (SATURATE) {
       #if LANGULUS_SIMD(128BIT)
          if constexpr (CT::SIMD128<R>) {
@@ -174,7 +174,7 @@ namespace Langulus::SIMD::Inner
    }
 
    /// Fallback subtraction                                                   
-   ///   @tparam SATURATE - whether to clamp to max if overflow occurs        
+   ///   @tparam SATURATE whether to clamp to max if overflow occurs          
    template<bool SATURATE, class E> LANGULUS(INLINED)
    constexpr E SubtractFallback(const E& lhs, const E& rhs) noexcept {
       if constexpr (SATURATE) {
@@ -200,9 +200,9 @@ namespace Langulus::SIMD::Inner
    }
 
    /// Get difference of values as constexpr, if possible                     
-   ///   @tparam SATURATE - whether to clamp to max if overflow occurs        
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector to operate on                           
+   ///   @tparam SATURATE whether to clamp to max if overflow occurs          
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector to operate on                             
    ///   @return the difference scalar/vector                                 
    template<bool SATURATE = false, CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto SubtractConstexpr(auto const& lhs, auto const& rhs) noexcept {
@@ -214,9 +214,9 @@ namespace Langulus::SIMD::Inner
    }
 
    /// Get difference of values as a register, if possible                    
-   ///   @tparam SATURATE - whether to clamp to max if overflow occurs        
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector/register to operate on                  
+   ///   @tparam SATURATE whether to clamp to max if overflow occurs          
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector/register to operate on                    
    ///   @return the difference scalar/vector/register                        
    template<bool SATURATE = false, CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto Subtract(auto const& lhs, auto const& rhs) noexcept {

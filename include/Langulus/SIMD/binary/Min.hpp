@@ -18,9 +18,12 @@ namespace Langulus::SIMD::Inner
    /// Pick the smallest numbers in two registers                             
    template<CT::SIMD R> LANGULUS(INLINED)
    auto MinSIMD(R lhs, R rhs) noexcept {
-      using T = TypeOf<R>;
       (void)lhs; (void)rhs;
-      
+
+   #if LANGULUS_SIMD_ENABLED()
+      using T = TypeOf<R>;
+   #endif
+
    #if LANGULUS_SIMD(128BIT)
       if constexpr (CT::SIMD128<R>) {
          if      constexpr (CT::SignedInteger8<T>)    return simde_mm_min_epi8    (lhs, rhs);
