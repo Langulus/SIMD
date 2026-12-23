@@ -58,12 +58,11 @@
 /// Make the rest of the code aware, that Langulus::SIMD has been included    
 #define LANGULUS_LIBRARY_SIMD() 1
 
-#if 0
-   #define LANGULUS_SIMD_VERBOSE(...)     Logger::Info(__VA_ARGS__)
-   #define LANGULUS_SIMD_VERBOSE_TAB(...) const auto scoped = Logger::InfoTab(__VA_ARGS__)
+#if defined(LANGULUS_SIMD_ENABLE_VERBOSE) and defined(LANGULUS_LIBRARY_LOGGER)
+   #include <Langulus/NameOf.hpp>
+   #define LANGULUS_SIMD_VERBOSE(...) ::Langulus::Logger::InfoRaw(__VA_ARGS__)
 #else
-   #define LANGULUS_SIMD_VERBOSE(...)     LANGULUS(NOOP)
-   #define LANGULUS_SIMD_VERBOSE_TAB(...) LANGULUS(NOOP)
+   #define LANGULUS_SIMD_VERBOSE(...) LANGULUS(NOOP)
 #endif
 
 

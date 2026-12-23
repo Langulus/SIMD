@@ -8,7 +8,6 @@ add_langulus_test(LangulusSIMDTest
                TestPow.cpp
                TestShiftLeft.cpp
                TestShiftRight.cpp
-               TestStrangeMSVCBug.cpp
                TestTypeCorrectness.cpp
                TestUnpack.cpp
                Add/TestAdd-VS.cpp
@@ -19,5 +18,5 @@ add_langulus_test(LangulusSIMDTest
                Multiply/TestMul-VV.cpp
                Subtract/TestSub-VS.cpp
                Subtract/TestSub-VV.cpp
-   LIBRARIES   LangulusSIMD
+   LIBRARIES   LangulusSIMD LangulusLogger
 )
