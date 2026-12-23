@@ -27,10 +27,7 @@ namespace Langulus::SIMD::Inner
    auto ShiftRightSIMD(R lhs, R rhs) noexcept {
       (void)lhs; (void)rhs;
 
-   #if LANGULUS_SIMD_ENABLED()
       using T = TypeOf<R>;
-   #endif
-
       static_assert(CT::Integer<T>, "Can only shift integers");
 
    #if LANGULUS_SIMD(128BIT)

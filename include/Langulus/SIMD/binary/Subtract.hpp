@@ -22,8 +22,8 @@ namespace Langulus::SIMD::Inner
       (void)lhs; (void)rhs;
 
       #if LANGULUS_SIMD_ENABLED()
-      using T = TypeOf<R>;
-   #endif
+         using T = TypeOf<R>;
+      #endif
 
       if constexpr (SATURATE) {
       #if LANGULUS_SIMD(128BIT)
