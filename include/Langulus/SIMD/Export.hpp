@@ -232,7 +232,6 @@
 ///   V128i<integer or bool>                                                  
 ///   V256i<integer or bool>                                                  
 ///   V512i<integer or bool>                                                  
-///                                                                           
 namespace Langulus::SIMD
 {
    /// Single real element inside a register                                  

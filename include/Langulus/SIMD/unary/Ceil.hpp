@@ -16,20 +16,20 @@ namespace Langulus::SIMD::Inner
    constexpr No CeilSIMD(CT::NotSIMD auto) noexcept { return {}; }
 
    /// Get ceiled values via SIMD                                             
-   ///   @param value - the register                                          
+   ///   @param value the register                                            
    ///   @return the ceiled values                                            
-   LANGULUS(INLINED)
-   auto CeilSIMD(CT::SIMD auto value) noexcept {
-      using R = decltype(value);
+   template<CT::SIMD R> LANGULUS(INLINED)
+   auto CeilSIMD(R const& value) noexcept {
       using T = TypeOf<R>;
       static_assert(CT::Real<T>, "Suboptimal and pointless for whole numbers");
       (void)value;
 
-      #if LANGULUS_COMPILER(CLANG) and LANGULUS(DEBUG)
+      /*#if LANGULUS_COMPILER(CLANG) and LANGULUS(DEBUG)
          //WORKAROUND for a Clang bug, see:                                   
          //WORKAROUND https://github.com/simd-everywhere/simde/issues/1014    
+         //TODO should be fixed - test it and remove the workaround eventually
          return No {};
-      #else
+      #else*/
          #if LANGULUS_SIMD(128BIT)
             if constexpr (CT::SIMD128<R>) {
                if      constexpr (CT::Real32<T>)   return R {simde_mm_ceil_ps   (value)};
@@ -55,12 +55,12 @@ namespace Langulus::SIMD::Inner
             else
          #endif
          static_assert(false, "Unsupported type");
-      #endif
+      //#endif
    }
    
    /// Get ceiled values as constexpr, if possible                            
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector to operate on                           
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector to operate on                             
    ///   @return the ceiled scalar/vector                                     
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto CeilConstexpr(auto const& value) noexcept {
@@ -75,8 +75,8 @@ namespace Langulus::SIMD::Inner
    }
 
    /// Get ceiled values as a register, if possible                           
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector/register to operate on                  
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector/register to operate on                    
    ///   @return the ceiled scalar/vector/register                            
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    auto Ceil(auto const& value) noexcept {

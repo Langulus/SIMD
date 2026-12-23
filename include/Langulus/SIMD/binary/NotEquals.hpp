@@ -11,6 +11,7 @@
 
 namespace Langulus::SIMD::Inner
 {
+#if LANGULUS_SIMD(128BIT)
    inline simde__m128i simde_mm_cmpneq_epi8_custom(simde__m128i a, simde__m128i b) {
       simde__m128i eq = simde_mm_cmpeq_epi8(a, b);
       simde__m128i all_ones = simde_mm_set1_epi8(-1);
@@ -26,7 +27,9 @@ namespace Langulus::SIMD::Inner
       simde__m128i all_ones = simde_mm_set1_epi32(-1);
       return simde_mm_xor_si128(eq, all_ones);
    }
+#endif
 
+#if LANGULUS_SIMD(256BIT)
    inline simde__m256i simde_mm256_cmpneq_epi32_custom(simde__m256i a, simde__m256i b) {
       simde__m256i eq = simde_mm256_cmpeq_epi32(a, b);
       simde__m256i all_ones = simde_mm256_set1_epi32(-1);
@@ -41,6 +44,7 @@ namespace Langulus::SIMD::Inner
       simde__m256i all_ones = simde_mm256_set1_epi64x(-1);
       return simde_mm256_xor_si256(eq, all_ones);
    }
+#endif
 
    /// Used to detect missing SIMD routine                                    
    LANGULUS(INLINED)

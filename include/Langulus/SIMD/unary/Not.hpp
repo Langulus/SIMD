@@ -16,16 +16,14 @@ namespace Langulus::SIMD::Inner
    constexpr No NotSIMD(CT::NotSIMD auto) noexcept { return {}; }
 
    /// Bitwise NOT using registers                                            
-   ///   @param lhs - register                                                
+   ///   @param lhs register                                                  
    ///   @return the resulting register                                       
    template<CT::SIMD R> LANGULUS(INLINED)
-   R NotSIMD(R lhs) noexcept {
-      return not lhs;
-   }
+   R NotSIMD(R lhs) noexcept { return not lhs; }
 
    /// Get reversed values as constexpr, if possible                          
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector to operate on                           
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector to operate on                             
    ///   @return the notted scalar/vector                                     
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto NotConstexpr(auto const& value) noexcept {
@@ -37,8 +35,8 @@ namespace Langulus::SIMD::Inner
    }
 
    /// Get not values as a register, if possible                              
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)      
-   ///   @patam value - scalar/vector/register to operate on                  
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector/register to operate on                    
    ///   @return the notted scalar/vector/register                            
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    auto Not(auto const& value) noexcept {

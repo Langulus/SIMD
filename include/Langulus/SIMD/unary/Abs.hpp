@@ -18,9 +18,8 @@ namespace Langulus::SIMD::Inner
    /// Get absolute values via SIMD                                           
    ///   @param v the register                                                
    ///   @return the absolute values                                          
-   LANGULUS(INLINED)
-   auto AbsSIMD(CT::SIMD auto v) noexcept {
-      using R = decltype(v);
+   template<CT::SIMD R> LANGULUS(INLINED)
+   auto AbsSIMD(R const& v) noexcept {
       using T = TypeOf<R>;
       static_assert(CT::Signed<T>, "Suboptimal and pointless for unsigned values");
       (void)v;
@@ -66,7 +65,7 @@ namespace Langulus::SIMD::Inner
    
    /// Get absolute values as constexpr, if possible                          
    ///   @tparam FORCE_OUT the desired element type (lossless if void)        
-   ///   @patam value scalar/vector to operate on                             
+   ///   @param value scalar/vector to operate on                             
    ///   @return the absolute scalar/vector                                   
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto AbsConstexpr(auto const& value) noexcept {
@@ -80,7 +79,7 @@ namespace Langulus::SIMD::Inner
 
    /// Get absolute values as a register, if possible                         
    ///   @tparam FORCE_OUT the desired element type (lossless if void)        
-   ///   @patam value scalar/vector/register to operate on                    
+   ///   @param value scalar/vector/register to operate on                    
    ///   @return the absolute scalar/vector/register                          
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    auto Abs(auto const& value) noexcept {

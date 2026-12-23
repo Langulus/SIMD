@@ -16,21 +16,26 @@ namespace Langulus::SIMD::Inner
    constexpr No RoundSIMD(CT::NotSIMD auto) noexcept { return {}; }
 
    /// Get rounded values via SIMD                                            
-   ///   @param value - the register                                          
+   ///   @param value the register                                            
    ///   @return the rounded values                                           
-   LANGULUS(INLINED)
-   auto RoundSIMD(CT::SIMD auto value) noexcept {
-      using R = decltype(value);
+   template<CT::SIMD R> LANGULUS(INLINED)
+   auto RoundSIMD(R const& value) noexcept {
       using T = TypeOf<R>;
       static_assert(CT::Real<T>, "Suboptimal and pointless for whole numbers");
       (void)value;
 
-      #if LANGULUS_COMPILER(CLANG) and LANGULUS(DEBUG)
+      /*#if LANGULUS_COMPILER(CLANG) and LANGULUS(DEBUG)
          //WORKAROUND for a Clang bug, see:                                   
          //WORKAROUND https://github.com/simd-everywhere/simde/issues/1014    
+         //TODO should be fixed - test it and remove the workaround eventually
          return No {};
-      #else
-         [[maybe_unused]] constexpr auto STYLE = SIMDE_MM_FROUND_TO_NEAREST_INT | SIMDE_MM_FROUND_NO_EXC;
+      #else*/
+         #if LANGULUS_SIMD(128BIT) or LANGULUS_SIMD(256BIT) or LANGULUS_SIMD(512BIT)
+            [[maybe_unused]]
+            constexpr auto STYLE = SIMDE_MM_FROUND_TO_NEAREST_INT
+                                 | SIMDE_MM_FROUND_NO_EXC;
+         #endif
+
          #if LANGULUS_SIMD(128BIT)
             if constexpr (CT::SIMD128<R>) {
                if      constexpr (CT::Real32<T>)   return R {simde_mm_round_ps(value, STYLE)};
@@ -56,13 +61,13 @@ namespace Langulus::SIMD::Inner
             else
          #endif
          static_assert(false, "Unsupported type");
-      #endif
+      //#endif
    }
    
-   /// Get rounded values as constexpr, if possible                        
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)   
-   ///   @patam value - scalar/vector to operate on                        
-   ///   @return the rounded scalar/vector                                 
+   /// Get rounded values as constexpr, if possible                           
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector to operate on                             
+   ///   @return the rounded scalar/vector                                    
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    constexpr auto RoundConstexpr(auto const& value) noexcept {
       return AttemptUnary<0, FORCE_OUT>(value, nullptr,
@@ -73,10 +78,10 @@ namespace Langulus::SIMD::Inner
       );
    }
 
-   /// Get rounded values as a register, if possible                       
-   ///   @tparam FORCE_OUT - the desired element type (lossless if void)   
-   ///   @patam value - scalar/vector/register to operate on               
-   ///   @return the rounded scalar/vector/register                        
+   /// Get rounded values as a register, if possible                          
+   ///   @tparam FORCE_OUT the desired element type (lossless if void)        
+   ///   @param value scalar/vector/register to operate on                    
+   ///   @return the rounded scalar/vector/register                           
    template<CT::NoIntent FORCE_OUT = void> LANGULUS(INLINED)
    auto Round(auto const& value) noexcept {
       return AttemptUnary<0, FORCE_OUT>(value,
