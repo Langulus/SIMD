@@ -28,7 +28,7 @@ jobs:
           [SSE4.2, 16, '-msse4.2'],
           [AVX,    32, '-mavx'],
           [AVX2,   32, '-mavx2'],
-          [AVX512, 64, '-mavx512f'],
+          # [AVX512, 64, '-mavx512f'], not well supported yet, and no github runner capable of it
           [NEON64, 16, '-march=armv8-a+simd'],
           [SVE,    32, '-march=armv8.2-a+sve'],
           [SVE2,   64, '-march=armv9-a']
@@ -45,8 +45,8 @@ jobs:
             feature: [AVX,    32, '-mavx']
           - arch: x86
             feature: [AVX2,   32, '-mavx2']
-          - arch: x86
-            feature: [AVX512, 64, '-mavx512f']
+          #- arch: x86
+          #  feature: [AVX512, 64, '-mavx512f']
           - arch: x86
             feature: [NEON64, 16, '-march=armv8-a+simd']
           - arch: x86
@@ -75,13 +75,13 @@ jobs:
             feature: [AVX,    32, '-mavx']
           - arch: ARM64
             feature: [AVX2,   32, '-mavx2']
-          - arch: ARM64
-            feature: [AVX512, 64, '-mavx512f']
+          #- arch: ARM64
+          #  feature: [AVX512, 64, '-mavx512f']
+
           - os: ubuntu-26.04
             cxx: clangcl
           - os: ubuntu-26.04
             arch: ARM64
-
           - os: ubuntu-26.04-arm
             cxx: clangcl
           - os: ubuntu-26.04-arm
@@ -202,7 +202,7 @@ jobs:
             $feature = @{
               AVX    = @('avx', 39)
               AVX2   = @('avx2', 40)
-              AVX512 = @('avx512f', 41)
+              # AVX512 = @('avx512f', 41)
               SVE    = @('sve', 46)
               SVE2   = @('sve2', 47)
             }[$env:SIMD_FEATURE]
