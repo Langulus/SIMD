@@ -8,6 +8,8 @@
 #pragma once
 #include "Load.hpp"
 #include "Store.hpp"
+#include <Langulus/Utils/Roof.hpp>
+#include <cstring>
 
 #if LANGULUS_SIMD(128BIT)
    #include "converters/From128f.hpp"
@@ -39,7 +41,7 @@ namespace Langulus::SIMD::Inner
    ///   @attention this function doesn't guarantee that all elements in      
    ///      'in' will be converted - only the amount that fits in the         
    ///      biggest available hardware register                               
-   template<Element TO, CT::SIMD R> LANGULUS(INLINED)
+   template<Element TO, size_t COUNT = 0, CT::SIMD R> LANGULUS(INLINED)
    auto ConvertSIMD(R in) noexcept {
       using T = TypeOf<R>;
 
@@ -50,9 +52,9 @@ namespace Langulus::SIMD::Inner
       else
       #if LANGULUS_SIMD(128BIT)
       if constexpr (CT::SIMD128<R>) {
-         if      constexpr (CT::Real32<T>)   return ConvertFrom128f<TO>(in);
+         if      constexpr (CT::Real32<T>)   return ConvertFrom128f<TO, COUNT>(in);
          else if constexpr (CT::Real64<T>)   return ConvertFrom128d<TO>(in);
-         else if constexpr (CT::Integer<T>)  return ConvertFrom128i<TO>(in);
+         else if constexpr (CT::Integer<T>)  return ConvertFrom128i<TO, COUNT>(in);
          else static_assert(false, "Unsupported SIMD128");
       }
       else
@@ -82,13 +84,13 @@ namespace Langulus::SIMD::Inner
    ///   @tparam TO the desired element type                                  
    ///   @param in scalar/vector to convert from                              
    ///   @return std::array or scalar, depending on the input                 
-   template<Element TO, CT::NotSIMD FROM> LANGULUS(INLINED)
+   template<Element TO, size_t COUNT, CT::NotSIMD FROM> LANGULUS(INLINED)
    constexpr auto ConvertConstexpr(FROM const& in) noexcept {
       if constexpr (CT::Vector<FROM>) {
          // Convert from vectors                                        
-         static_assert(ExtentOf<FROM> > 1);
-         ::std::array<TO, ExtentOf<FROM>> result;
-         for (size_t i = 0; i < ExtentOf<FROM>; ++i)
+         static_assert(COUNT > 0 and COUNT <= ExtentOf<FROM>);
+         ::std::array<TO, COUNT> result;
+         for (size_t i = 0; i < COUNT; ++i)
             result[i] = static_cast<TO>(in[i]);
          return result;
       }
@@ -98,51 +100,79 @@ namespace Langulus::SIMD::Inner
       }
    }
 
-   /// Convert scalars/arrays/registers and return a register, if possible    
-   ///   @tparam DEF default value for setting elements outside array,        
-   ///      used only if input array is smaller than chosen register          
-   ///   @tparam TO the desired element type                                  
-   ///   @param in scalar/vector/register to convert from                     
-   ///   @return scalar/vector/register/unsupported                           
-   ///   @attention this function doesn't guarantee that all elements in      
-   ///      'in' will be converted when ConvertSIMD is used - only the        
-   ///      amount that fits in the biggest available hardware register       
-   template<auto DEF, Element TO, class FROM> LANGULUS(INLINED)
-   auto Convert(FROM const& in) noexcept {
-      if constexpr (CT::SIMD<FROM>) {
-         // Input is already a register, skip loading                   
-         return ConvertSIMD<TO>(in);
-      }
-      else if constexpr (CT::Vector<FROM>) {
-         // Convert from vectors                                        
-         // Attempt loading input array into a register                 
-         const auto v = Load<DEF>(in);
-         static_assert(not ::std::is_void_v<decltype(v)>);
+   template<class FROM, class TO>
+   concept WidenToDouble = CT::Real64<TO> and (CT::Real32<FROM>
+      or CT::Integer8<FROM> or CT::Integer16<FROM> or CT::SignedInteger32<FROM>);
 
-         if constexpr (CT::Unsupported<decltype(v)>) {
-            // Load to register fails, fallback                         
-            return ConvertConstexpr<TO>(in);
-         }
-         else {
-            // Load was a success, now test if SIMD conversion is       
-            // supported                                                
-            const auto converted = ConvertSIMD<TO>(v);
-            if constexpr (CT::Unsupported<decltype(converted)>) {
-               // SIMD conversion fails, fallback                       
-               return ConvertConstexpr<TO>(in);
-            }
-            else {
-               static_assert(CT::SIMD<decltype(converted)>,
-                  "Conversion result isn't a V type, "
-                  "did you forget return R {...}?");
-               return converted;
-            }
-         }
-      }
+   template<auto DEF, size_t COUNT, CT::SIMD R, CT::Vector FROM> LANGULUS(INLINED)
+   auto LoadConversionLanes(const FROM& in) noexcept {
+      using T = TypeOf<FROM>;
+      constexpr auto capacity = ExtentOf<R>;
+      static_assert(COUNT <= ExtentOf<FROM> and COUNT <= capacity);
+
+      if constexpr (COUNT == ExtentOf<FROM> and COUNT == capacity)
+         return Load<DEF>(in);
       else {
-         // Convert from scalar                                         
-         return static_cast<TO>(DenseCast(in));
+         T lanes[capacity];
+         ::std::memcpy(lanes, &GetFirst(in), COUNT * sizeof(T));
+         for (size_t i = COUNT; i < capacity; ++i)
+            lanes[i] = static_cast<T>(DEF);
+         return Load<DEF>(lanes);
       }
+   }
+
+   template<auto DEF, Element TO, size_t COUNT, CT::Vector FROM> LANGULUS(INLINED)
+   auto LoadConversionPrefix(const FROM& in) noexcept {
+      using T = TypeOf<FROM>;
+
+      if constexpr (COUNT <= 1)
+         return Load<DEF>(in);
+      else if constexpr (WidenToDouble<T, TO>) {
+         constexpr size_t capacity = LANGULUS_SIMD(AVX) ? 4 : 2;
+         constexpr size_t lanes = COUNT < capacity ? COUNT : capacity;
+         using R = decltype(Load<DEF>(Fake<const T(&)[lanes]>()));
+         using ORIGINAL = decltype(Load<DEF>(in));
+
+         // For large arrays, retain the loop fallback rather than      
+         // expanding it into SIMD chunks.                              
+         if constexpr (CT::SIMD<R> and (COUNT <= capacity or CT::SIMD<ORIGINAL>))
+            return LoadConversionLanes<0, lanes, R>(in);
+         else return No {};
+      }
+      else if constexpr (Same<T, TO>) {
+         using R = decltype(Load<DEF>(Fake<const T(&)[COUNT]>()));
+         if constexpr (CT::SIMD<R>)
+            return LoadConversionLanes<DEF, COUNT, R>(in);
+         else return No {};
+      }
+      else if constexpr (COUNT == ExtentOf<FROM>)
+         return Load<DEF>(in);
+      else {
+         // Keep the original kernel width where narrowing could change 
+         // rounding or saturation.                                     
+         using R = decltype(Load<DEF>(in));
+         if constexpr (CT::SIMD<R>)
+            return LoadConversionLanes<DEF, COUNT, R>(in);
+         else
+            return No {};
+      }
+   }
+
+   /// COUNT is the number of array elements requested, or zero to keep the   
+   /// original register conversion policy.                                   
+   template<auto DEF, Element TO, size_t COUNT, class FROM> LANGULUS(INLINED)
+   auto TryConvertSIMD(const FROM& in) noexcept {
+      if constexpr (CT::SIMD<FROM>)
+         return ConvertSIMD<TO>(in);
+      else if constexpr (CT::Vector<FROM>) {
+         const auto v = LoadConversionPrefix<DEF, TO, COUNT>(in);
+         if constexpr (CT::SIMD<decltype(v)>) {
+            constexpr size_t lanes = WidenToDouble<TypeOf<FROM>, TO> ? COUNT : 0;
+            return ConvertSIMD<TO, lanes>(v);
+         }
+         else return No {};
+      }
+      else return No {};
    }
 }
 
@@ -153,6 +183,8 @@ namespace Langulus::SIMD
    ///      used only if input extent is smaller than output extent           
    ///   @param val what scalar/array/register are we converting?             
    ///   @param out what scalar/array/register are we converting into?        
+   ///   @attention array conversions use only the input elements that fit    
+   ///      in out; a SIMD kernel may also process padding lanes              
    template<auto DEF, class INPUT, class OUTPUT>
    requires (CT::NoIntent<INPUT, OUTPUT>) LANGULUS(INLINED)
    constexpr void Convert(INPUT const& val, OUTPUT& out) noexcept {
@@ -160,34 +192,41 @@ namespace Langulus::SIMD
       using TO = Deref<decltype(FundamentalCast(Fake<TypeOf<OUTPUT>>()))>;
 
       if constexpr (CT::Vector<OUTPUT>) {
+         constexpr auto CO = ExtentOf<OUTPUT>;
+         constexpr auto count = ExtentOf<INPUT> < CO ? ExtentOf<INPUT> : CO;
+
          if consteval {
             // Converting in a contexpr context                         
-            Inner::StoreConstexpr(Inner::ConvertConstexpr<TO>(val), out);
+            Inner::StoreConstexpr(Inner::ConvertConstexpr<TO, count>(val), out);
          }
          else {
             // Converting using SIMD, hopefully                         
-            using CONVERTED_TYPE = decltype(Inner::Convert<DEF, TO>(val));
+            // Keep the existing padding behavior when the destination  
+            // is larger.                                               
+            constexpr size_t requested = CT::SIMD<OUTPUT> or count < CO ? 0 : count;
+            using CONVERTED_TYPE = decltype(Inner::TryConvertSIMD<DEF, TO, requested>(val));
             constexpr bool supported = CT::SIMD<CONVERTED_TYPE>;
+            static_assert(supported or CT::Unsupported<CONVERTED_TYPE>,
+               "Conversion kernel must return a SIMD register or No");
             constexpr auto CI = ExtentOf<CONVERTED_TYPE>;
-            constexpr auto CO = ExtentOf<OUTPUT>;
 
             if constexpr (not supported or CI == 1 or CO == 1) {
                // Will always utilize the fallback converter            
-               Store(Inner::ConvertConstexpr<TO>(val), out);
+               Store(Inner::ConvertConstexpr<TO, count>(val), out);
             }
-            else if constexpr (CI >= ExtentOf<INPUT>) {
+            else if constexpr (CI >= count) {
                // We're able to do the conversion with a single register
                // (or SIMD is not required at all)                      
                if constexpr (CT::SIMD<OUTPUT>)
-                  out = Inner::Convert<DEF, TO>(val);
+                  out = Inner::TryConvertSIMD<DEF, TO, requested>(val);
                else {
-                  constexpr size_t left = std::min(CI, CO);
+                  constexpr size_t left = CI < CO ? CI : CO;
                   using LEFTO = TO(&)[left];
                   constexpr size_t tail = CO - left;
 
                   auto output = reinterpret_cast<TO*>(SparseCast(out));
                   Store(
-                     Inner::Convert<DEF, TO>(val),
+                     Inner::TryConvertSIMD<DEF, TO, requested>(val),
                      reinterpret_cast<LEFTO>(output[0])
                   );
 
@@ -205,13 +244,14 @@ namespace Langulus::SIMD
                // We have to divide the conversion into multiple regs.  
                // This happens when we convert float[4] to double[4]    
                // without AVX support, for example.                     
-               constexpr size_t left = Roof2(ExtentOf<INPUT>/2);
-               static_assert(left < ExtentOf<INPUT>,
-                  "Can't properly split the input vector");
-               static_assert(left < CO,
-                  "Can't properly split the output vector");
-               constexpr size_t right = std::min(ExtentOf<INPUT> - left, CO - left);
-               constexpr size_t tail  = CO - left - right;
+               // Fill widening registers before running a partial or   
+               // scalar tail.                                          
+               constexpr bool widen = requested > 0 and not CT::SIMD<INPUT>
+                  and Inner::WidenToDouble<TypeOf<INPUT>, TO>;
+               constexpr size_t left = Roof2(count / 2 + (widen ? count % 2 : 0));
+               static_assert(left < count, "Can't properly split the conversion");
+               constexpr size_t right = count - left;
+               constexpr size_t tail  = CO - count;
 
                using FROM   = TypeOf<INPUT>;
                using LEFTI  = const FROM(&)[left];

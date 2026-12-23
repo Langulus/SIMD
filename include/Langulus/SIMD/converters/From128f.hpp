@@ -31,15 +31,16 @@ namespace Langulus::SIMD::Inner
    ///   @tparam TO the desired element type                                  
    ///   @param v the input register                                          
    ///   @return the converted register                                       
-   template<Element TO> LANGULUS(INLINED)
+   template<Element TO, size_t COUNT = 0> LANGULUS(INLINED)
    auto ConvertFrom128f(CT::SIMD128f auto v) noexcept {
       if constexpr (CT::Real64<TO>) {
          LANGULUS_SIMD_VERBOSE("Converting 32bit floats -> 64bit floats");
          #if LANGULUS_SIMD(AVX)
-            return V256<TO> {simde_mm256_cvtps_pd(v)};
-         #else
-            return V128<TO> {simde_mm_cvtps_pd(v)};
+            if constexpr (COUNT == 0 or COUNT > 2)
+               return V256<TO> {simde_mm256_cvtps_pd(v)};
+            else
          #endif
+            return V128<TO> {simde_mm_cvtps_pd(v)};
       }
       else if constexpr (CT::Real32<TO>) {
          LANGULUS_SIMD_VERBOSE("No conversion required");

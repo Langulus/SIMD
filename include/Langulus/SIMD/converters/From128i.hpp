@@ -50,7 +50,7 @@ namespace Langulus::SIMD::Inner
    ///   @tparam TO the desired element type                                  
    ///   @param v the input register                                          
    ///   @return the converted register                                       
-   template<Element TO, CT::SIMD128i R> LANGULUS(INLINED)
+   template<Element TO, size_t COUNT = 0, CT::SIMD128i R> LANGULUS(INLINED)
    auto ConvertFrom128i(R v) noexcept {
       using T = TypeOf<R>;
       static_assert(not ::std::is_void_v<T>);
@@ -59,34 +59,21 @@ namespace Langulus::SIMD::Inner
          //                                                             
          // Converting as many doubles as possible                      
          //                                                             
-         if constexpr (CT::SignedInteger8<T>) {
-            // i8[4] -> double[4]                                       
-            LANGULUS_SIMD_VERBOSE("Converting signed 8bit ints -> 64bit floats");
-            const auto v32 = simde_mm_cvtepi8_epi32(v);
-            return V128<TO> {simde_mm_cvtepi32_pd(v32)};
-         }
-         else if constexpr (CT::UnsignedInteger8<T>) {
-            // u8[4] -> double[4]                                       
-            LANGULUS_SIMD_VERBOSE("Converting unsigned 8bit ints -> 64bit floats");
-            const auto v32 = simde_mm_cvtepu8_epi32(v);
-            return V128<TO> {simde_mm_cvtepi32_pd(v32)};
-         }
-         else if constexpr (CT::SignedInteger16<T>) {
-            // i16[4] -> double[4]                                      
-            LANGULUS_SIMD_VERBOSE("Converting signed 16bit ints -> 64bit floats");
-            const auto v32 = simde_mm_cvtepi16_epi32(v);
-            return V128<TO> {simde_mm_cvtepi32_pd(v32)};
-         }
-         else if constexpr (CT::UnsignedInteger16<T>) {
-            // u16[4] -> double[4]                                      
-            LANGULUS_SIMD_VERBOSE("Converting unsigned 16bit ints -> 64bit floats");
-            const auto v32 = simde_mm_cvtepu16_epi32(v);
-            return V128<TO> {simde_mm_cvtepi32_pd(v32)};
-         }
-         else if constexpr (CT::Integer32<T>) {
-            // i/u32[4] -> double[4]                                    
-            LANGULUS_SIMD_VERBOSE("Converting 32bit ints -> 64bit floats");
-            return V128<TO> {simde_mm_cvtepi32_pd(v)};
+         if constexpr (CT::Integer8<T> or CT::Integer16<T> or CT::Integer32<T>) {
+            LANGULUS_SIMD_VERBOSE("Converting ", sizeof(T) * 8, "bit ints -> 64bit floats");
+            const auto v32 = [&] {
+               if      constexpr (CT::SignedInteger8<T>)    return simde_mm_cvtepi8_epi32(v);
+               else if constexpr (CT::UnsignedInteger8<T>)  return simde_mm_cvtepu8_epi32(v);
+               else if constexpr (CT::SignedInteger16<T>)   return simde_mm_cvtepi16_epi32(v);
+               else if constexpr (CT::UnsignedInteger16<T>) return simde_mm_cvtepu16_epi32(v);
+               else return v;
+            }();
+            #if LANGULUS_SIMD(AVX)
+               if constexpr (COUNT > 2)
+                  return V256<TO> {simde_mm256_cvtepi32_pd(v32)};
+               else
+            #endif
+                  return V128<TO> {simde_mm_cvtepi32_pd(v32)};
          }
          else if constexpr (CT::SignedInteger64<T>) {
             // i64[4] -> double[4]                                      

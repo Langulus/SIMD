@@ -6,6 +6,7 @@
 /// SPDX-License-Identifier: MIT                                              
 ///                                                                           
 #include "Common.hpp"
+#include <limits>
 
 
 using Vec2u8  = Vector<::std::uint8_t,  2>;
@@ -196,6 +197,82 @@ TEST_CASE("LglsOverlapExtents checks") {
    static_assert(LglsOverlapExtents(v4x2,        v2x2       ) == 4);
    static_assert(LglsOverlapExtents(v4x2,        v4x2       ) == 8);
 }
+
+TEST_CASE("Conversion to a shorter output vector") {
+   SUBCASE("The converted prefix fits in one register") {
+      const std::int32_t input[] {7, -11, 13, -17};
+      double output[2] {};
+
+      SIMD::Convert<0>(input, output);
+
+      CHECK(output[0] == 7.0);
+      CHECK(output[1] == -11.0);
+   }
+
+   SUBCASE("The converted prefix has an odd extent") {
+      const std::int16_t input[] {7, -11, 13, -17, 19, -23, 29, -31};
+      struct {
+         double prefix[3] {};
+         double sentinel = 42.0;
+      } output;
+
+      SIMD::Convert<0>(input, output.prefix);
+
+      CHECK(output.prefix[0] == 7.0);
+      CHECK(output.prefix[1] == -11.0);
+      CHECK(output.prefix[2] == 13.0);
+      CHECK(output.sentinel == 42.0);
+   }
+
+   SUBCASE("Constant evaluation does not convert discarded input lanes") {
+      constexpr auto converted = [] {
+         const float input[] {7.0f, -11.0f, std::numeric_limits<float>::max()};
+         std::array<int, 2> output {};
+         SIMD::Convert<0>(input, output);
+         return output;
+      }();
+      CHECK(converted[0] == 7);
+      CHECK(converted[1] == -11);
+   }
+
+   SUBCASE("Truncation preserves scalar unsigned conversion for oversized inputs") {
+      const auto max = std::numeric_limits<std::uint32_t>::max();
+      const std::uint32_t input[32] {max, max - 1};
+      double output[2] {};
+
+      SIMD::Convert<0>(input, output);
+
+      CHECK(output[0] == static_cast<double>(max));
+      CHECK(output[1] == static_cast<double>(max - 1));
+   }
+
+#if LANGULUS_SIMD(128BIT)
+   SUBCASE("Truncation preserves saturation for SIMD narrowing") {
+      const std::int32_t input[] {40'000, -40'000, 13, -17};
+      std::int16_t output[2] {};
+
+      SIMD::Convert<0>(input, output);
+
+      CHECK(output[0] == std::numeric_limits<std::int16_t>::max());
+      CHECK(output[1] == std::numeric_limits<std::int16_t>::min());
+   }
+#endif
+}
+
+#if LANGULUS_SIMD(AVX)
+TEST_CASE("Widening to double selects the register width from the output extent") {
+   const float floats[] {7.0f, -11.0f, 13.0f, -17.0f};
+   const std::int16_t ints[] {7, -11, 13, -17, 19, -23, 29, -31};
+
+   static_assert(Same<decltype(SIMD::Inner::TryConvertSIMD<0, double, 2>(floats)), V128<double>>);
+   static_assert(Same<decltype(SIMD::Inner::TryConvertSIMD<0, double, 3>(ints)), V256<double>>);
+
+   double output[2] {};
+   SIMD::Convert<0>(floats, output);
+   CHECK(output[0] == 7.0);
+   CHECK(output[1] == -11.0);
+}
+#endif
 
 TEST_CASE("Lossless checks") {
    static_assert(not CT::Fundamental<Byte>);
